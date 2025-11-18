@@ -1,10 +1,9 @@
 use argon2::{
-    password_hash::{rand_core::OsRng, PasswordHasher, SaltString},
+    password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString},
     Argon2,
 };
 use pyo3::prelude::*;
 
-/// A Python module implemented in Rust.
 #[pymodule]
 mod password_hasher {
     use super::*;
@@ -21,5 +20,17 @@ mod password_hasher {
             .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?
             .to_string();
         Ok(password_hash)
+    }
+
+    /// Verify a password against a stored hash
+    #[pyfunction]
+    fn verify_password(password: &str, password_hash: &str) -> PyResult<bool> {
+        let parsed_hash = PasswordHash::new(password_hash)
+            .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?;
+        let is_valid = Argon2::default()
+            .verify_password(password.as_bytes(), &parsed_hash)
+            .is_ok();
+
+        Ok(is_valid)
     }
 }
